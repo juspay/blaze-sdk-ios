@@ -23,6 +23,7 @@ class BlazeWebView: NSObject, WKScriptMessageHandler {
     private var callbackFn: ([String: Any]) -> Void
     private var isTerminated: Bool = false
     private var lastSafeMargin: SafeMargin?
+    private let customTab = CustomTab()
 
     init(
         context: UIViewController, initiatePayload: [String: Any],
@@ -77,6 +78,7 @@ class BlazeWebView: NSObject, WKScriptMessageHandler {
     func terminate() {
         self.sendEvent(event: "terminate", payload: [:])
         self.isTerminated = true
+        self.customTab.cancel()
         DispatchQueue.main.async {
             self.webView.removeFromSuperview()
         }
@@ -275,6 +277,15 @@ class BlazeWebView: NSObject, WKScriptMessageHandler {
             if let payload = paramsJson["payload"] as? String {
                 invokeResult["methodResult"] = canOpen(payload: payload)
             }
+        case "launchCustomTab":
+            let request = invokeResult
+            customTab.launch(url: paramsJson["url"] as? String ?? "", anchor: context) {
+                [weak self] result in
+                var reply = request
+                reply["methodResult"] = result
+                self?.sendEvent(event: "invokeMethodResult", payload: reply)
+            }
+            return
         default:
             invokeResult["methodResult"] = "Method not found"
         }

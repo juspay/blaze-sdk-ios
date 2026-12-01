@@ -262,6 +262,23 @@ This declares the URL schemes for UPI apps that the SDK may attempt to open. Wit
 | `ppe`        | PhonePe (legacy) |
 | `amazonpay`  | Amazon Pay       |
 
+### Step 6: Payment and Enrolment Pages in the Browser
+
+Some payment and card enrolment steps, such as passkey verification, run in the system browser instead of the web view. The SDK opens these pages with `ASWebAuthenticationSession` and returns the result to the web view. Your app needs no setup for this: no URL scheme in `Info.plist` and no code in your app delegate.
+
+The page opens exactly as given. Your backend sets the return link, `<your bundle ID in lowercase>.blaze://callback/<path>`, as the page's `return_url`. The `<path>` tells the web view which flow came back.
+
+The web view gets one of these results:
+
+| `status` | `error` | When |
+|----------|---------|------|
+| `returned` | | The page redirected back. The result has the `path` and `query` of the return link. Confirm the outcome with your backend |
+| `cancelled` | | The user closed the browser sheet |
+| `failed` | `invalid_url` | The URL is not https |
+| `failed` | `tab_already_open` | Another browser sheet is already open |
+| `failed` | `browser_unavailable` | The browser sheet could not open |
+| `failed` | `session_failed` | The browser sheet closed with an error |
+
 ## Example
 
 To run the example project, clone the repo, and run `pod install` from the Example directory first.
